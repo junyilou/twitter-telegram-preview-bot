@@ -33,16 +33,20 @@ class Entity:
 		self.twitter_type: str = dct["type"]
 		self.type = VXTABLE.get(self.twitter_type, self.twitter_type)
 		if self.type == "photo":
-			search = re.search(r"http[s]://pbs\.twimg\.com/media/([^\.]+)\.([a-z]+)", dct["url"])
-			if not search:
-				raise ValueError(f"URL does not match: {dct["url"]}")
-			k, f = search.groups()
-			self.url = f"https://pbs.twimg.com/media/{k}?format={f}&name=orig"
-			self.alter_url: str = self.url.replace("name=orig", "name=large")
+			search1 = re.search(r"http[s]://pbs\.twimg\.com/media/([^\.]+)\.([a-z]+)", dct["url"])
+			if search1:
+				k, f = search1.groups()
+				self.url = f"https://pbs.twimg.com/media/{k}?format={f}&name=orig"
+				self.alter_url: str = self.url.replace("name=orig", "name=large")
+				self.format: str = f
+			elif re.search(r"http[s]://pbs\.twimg\.com/.*?\?(\w+=\w+)+", dct["url"]):
+				self.url = re.sub(r"name=[^&]+", "name=orig", dct["url"])
+				self.alter_url: str = dct["url"]
+				assert (format := re.search(r"format=([a-z]+)", self.url)), "Cannot find format in URL"
+				self.format = format.groups()[0]
 			self.image_url: str = self.url
-			self.format: str = f
 			self.telegram_type = "photo"
-		elif self.type in ["video", "animated_gif"]:
+		elif self.type in ("video", "animated_gif"):
 			self.url: str = dct["url"]
 			self.alter_url: str = self.url
 			self.image_url: str = dct["thumbnail_url"]
@@ -138,7 +142,7 @@ async def get_tweet(tweet_id: int | str, retry: int = 3, shout: bool = False, re
 	tweet: Optional[Tweet] = None
 	for _ in range(retry):
 		try:
-			output = await request(url, mode = "json", allow_redirects = False)
+			output = await request(url, mode = "json", allow_redirects = False, ssl = False)
 			tweet = Tweet(output, shout = shout)
 			break
 		except Exception:

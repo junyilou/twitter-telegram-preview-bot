@@ -1,15 +1,16 @@
 import re
 from datetime import datetime
-from typing import Any, Literal, Optional
+from typing import Any, Literal
 
-from modules.util import disMarkdown, time_delta
-from modules.vxtwitter import Tweet
-from modules.vxtwitter import User as TwitterUser
 from telegram import (InlineKeyboardButton, InlineKeyboardMarkup,
                       InputMediaPhoto, Message)
 from telegram import User as TelegramUser
 from telegram.constants import ParseMode
 from telegram.error import BadRequest
+
+from modules.util import disMarkdown, time_delta
+from modules.vxtwitter import Tweet
+from modules.vxtwitter import User as TwitterUser
 
 url_regex = re.compile(r"\b(twitter|x)\.com/(.*?)/status/(\d+)", re.I)
 
@@ -30,7 +31,7 @@ def preview(tweet: Tweet) -> str:
 	return f"*来自* {user_str(tweet.user)}\n*发表于* {diff} 前{extra}".strip()
 
 def output(tweet: Tweet, from_user: Literal[True] | TelegramUser = True,
-	forward_user: Optional[str | TelegramUser] = None) -> str:
+	forward_user: str | TelegramUser | None = None) -> str:
 	body, shared = disMarkdown("\n\n".join([tweet.text, stat_str(tweet), tweet.url]), extra = "*"), ""
 	match from_user, forward_user:
 		case TelegramUser(full_name = mu), str(du) | TelegramUser(full_name = du):
@@ -83,7 +84,7 @@ def generate_kwargs(tweet: Tweet, text: str) -> dict[str, Any]:
 			return {"reply_markup": InlineKeyboardMarkup(buttons)}
 		return {}
 
-	kwargs = {"parse_mode": ParseMode.MARKDOWN_V2, "do_quote": False}
+	kwargs: dict[str, Any] = {"parse_mode": ParseMode.MARKDOWN_V2, "do_quote": False}
 	match len(tweet.entities):
 		case 0:
 			kwargs |= {"text": text, "disable_web_page_preview": True}
@@ -104,7 +105,7 @@ def redirect(t: Tweet) -> Tweet:
 			break
 	return t
 
-async def match_send(message: Message, kwargs: dict[str, Any]) -> Optional[Message]:
+async def match_send(message: Message, kwargs: dict[str, Any]) -> Message | None:
 	sent = None
 	try:
 		match kwargs:

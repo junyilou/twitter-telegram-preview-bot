@@ -12,7 +12,7 @@ from modules.util import disMarkdown, time_delta
 from modules.vxtwitter import Tweet
 from modules.vxtwitter import User as TwitterUser
 
-url_regex = re.compile(r"\b(twitter|x)\.com/(.*?)/status/(\d+)", re.I)
+url_regex = re.compile(r"\b(twitter|x)\.com/(.*?)/status/(\d+)", re.IGNORECASE)
 
 def user_str(user: TwitterUser) -> str:
 	return f"*{disMarkdown(user.name, extra = "*")}* [\\@{disMarkdown(user.screen_name)}]({user.url})"
@@ -76,7 +76,7 @@ def generate_kwargs(tweet: Tweet, text: str) -> dict[str, Any]:
 		if qid := tweet.quote_id:
 			buttons[0].append(InlineKeyboardButton("补充引用内容", callback_data = f"TWEET _YES {qid}"))
 		if buttons[0]:
-			button = InlineKeyboardButton("忽略补充内容", callback_data = f"TWEET IGNORE _")
+			button = InlineKeyboardButton("忽略补充内容", callback_data = "TWEET IGNORE _")
 			if len(buttons[0]) > 1:
 				buttons.append([button])
 			else:

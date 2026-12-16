@@ -1,11 +1,12 @@
 import re
+from collections.abc import Callable
 from datetime import datetime
 from typing import Any, Literal
 
 from telegram import (InlineKeyboardButton, InlineKeyboardMarkup,
                       InputMediaPhoto, Message)
 from telegram import User as TelegramUser
-from telegram.constants import ParseMode
+from telegram.constants import MessageLimit, ParseMode
 from telegram.error import BadRequest
 
 from modules.fxtwitter import Tweet
@@ -13,6 +14,38 @@ from modules.fxtwitter import User as TwitterUser
 from modules.util import disMarkdown, time_delta
 
 url_regex = re.compile(r"\b(twitter|x)\.com/(.*?)/status/(\d+)", re.IGNORECASE)
+BOUNDARY_MARKS = "\n。！？!?…；;"
+SOFT_BOUNDARY_MARKS = " \t,，、:："
+
+def utf16_length(text: str) -> int:
+	return len(text.encode("utf-16-le")) // 2
+
+def fit_tweet_text(text: str, render: Callable[[str], str], limit: int) -> str:
+	if utf16_length(rendered := render(text)) <= limit:
+		return rendered
+	lower, upper = 0, len(text)
+	while lower < upper:
+		middle = (lower + upper + 1) // 2
+		if utf16_length(render(text[:middle] + "…")) <= limit:
+			lower = middle
+		else:
+			upper = middle - 1
+	cut = lower
+	for marks, window in ((BOUNDARY_MARKS, 80), (SOFT_BOUNDARY_MARKS, 24)):
+		if (position := max(text.rfind(mark, 0, cut) for mark in marks)) >= max(0, cut - window):
+			cut = position + 1
+			break
+	return render(text[:cut].rstrip() + "…")
+
+def truncate_markdown(text: str, limit: int) -> str:
+	if utf16_length(text) <= limit:
+		return text
+	lines = text.splitlines(keepends = True)
+	for count in range(len(lines), 0, -1):
+		candidate = "".join(lines[:count]).rstrip("\n") + "\n…"
+		if utf16_length(candidate) <= limit:
+			return candidate
+	return "…"
 
 def user_str(user: TwitterUser) -> str:
 	return f"*{disMarkdown(user.name, extra = "*")}* [\\@{disMarkdown(user.screen_name)}]({user.url})"
@@ -32,7 +65,7 @@ def preview(tweet: Tweet) -> str:
 
 def output(tweet: Tweet, from_user: Literal[True] | TelegramUser = True,
 	forward_user: str | TelegramUser | None = None) -> str:
-	body, shared = disMarkdown("\n\n".join([tweet.text, stat_str(tweet), tweet.url]), extra = "*"), ""
+	shared = ""
 	match from_user, forward_user:
 		case TelegramUser(full_name = mu), str(du) | TelegramUser(full_name = du):
 			shared = f"{disMarkdown(mu, wrap = "*", extra = "*")} 转发自 {disMarkdown(du, wrap = "*", extra = "*")}:"
@@ -61,7 +94,12 @@ def output(tweet: Tweet, from_user: Literal[True] | TelegramUser = True,
 		extra.append(f"回复了{prefix}一条[推文]({url})")
 	if extra:
 		extra.append("")
-	return "\n".join([shared, "", *video_strs, user_str(tweet.user), *extra, body])
+	prefix = "\n".join([shared, "", *video_strs, user_str(tweet.user), *extra])
+	def render(text: str) -> str:
+		body = disMarkdown("\n\n".join([text, stat_str(tweet), tweet.url]), extra = "*")
+		return f"{prefix}\n{body}"
+	limit = MessageLimit.CAPTION_LENGTH if tweet.entities else MessageLimit.MAX_TEXT_LENGTH
+	return fit_tweet_text(tweet.text, render, limit)
 
 def generate_kwargs(tweet: Tweet, text: str) -> dict[str, Any]:
 	def generate_keyboard() -> dict[str, InlineKeyboardMarkup]:
@@ -85,6 +123,9 @@ def generate_kwargs(tweet: Tweet, text: str) -> dict[str, Any]:
 		return {}
 
 	kwargs: dict[str, Any] = {"parse_mode": ParseMode.MARKDOWN_V2, "do_quote": False}
+	limit = MessageLimit.CAPTION_LENGTH if tweet.entities else MessageLimit.MAX_TEXT_LENGTH
+	if utf16_length(text) > limit:
+		text = truncate_markdown(text, limit)
 	match len(tweet.entities):
 		case 0:
 			kwargs |= {"text": text, "disable_web_page_preview": True}

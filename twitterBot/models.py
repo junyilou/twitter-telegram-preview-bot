@@ -6,7 +6,7 @@ from typing import Any, Literal
 from telegram import (InlineKeyboardButton, InlineKeyboardMarkup,
                       InputMediaPhoto, Message)
 from telegram import User as TelegramUser
-from telegram.constants import MessageLimit, ParseMode
+from telegram.constants import MediaGroupLimit, MessageLimit, ParseMode
 from telegram.error import BadRequest
 
 from modules.fxtwitter import Tweet
@@ -126,15 +126,20 @@ def generate_kwargs(tweet: Tweet, text: str) -> dict[str, Any]:
 	limit = MessageLimit.CAPTION_LENGTH if tweet.entities else MessageLimit.MAX_TEXT_LENGTH
 	if utf16_length(text) > limit:
 		text = truncate_markdown(text, limit)
+	photos = [m for m in tweet.entities if m.type == "photo"]
 	match len(tweet.entities):
 		case 0:
 			kwargs |= {"text": text, "disable_web_page_preview": True}
 		case 1:
 			e = tweet.entities[0]
 			kwargs |= {"caption": text, e.telegram_type: e.url, "has_spoiler": tweet.sensitive}
-		case _:
+		case _ if len(photos) == 1:
+			kwargs |= {"caption": text, "photo": photos[0].image_url, "has_spoiler": tweet.sensitive}
+		case _ if photos:
 			kwargs |= {"caption": text, "media": [InputMediaPhoto(media = m.image_url,
-				has_spoiler = tweet.sensitive) for m in tweet.entities if m.type == "photo"]}
+				has_spoiler = tweet.sensitive) for m in photos]}
+		case _:
+			kwargs |= {"text": text, "disable_web_page_preview": True}
 	kwargs.update(generate_keyboard())
 	return kwargs
 
@@ -154,9 +159,19 @@ async def match_send(message: Message, kwargs: dict[str, Any]) -> Message | None
 				sent = await message.reply_text(**kwargs)
 			case {"photo": _}:
 				sent = await message.reply_photo(**kwargs)
-			case {"media": _}:
-				sents = await message.reply_media_group(**kwargs)
-				sent = sents[0]
+			case {"media": media, **rest}:
+				chunks = [list(media[start:start + MediaGroupLimit.MAX_MEDIA_LENGTH])
+					for start in range(0, len(media), MediaGroupLimit.MAX_MEDIA_LENGTH)]
+				if len(chunks) > 1 and len(chunks[-1]) == 1:
+					chunks[-1].insert(0, chunks[-2].pop())
+				for index, chunk in enumerate(chunks):
+					chunk_kwargs: dict[str, Any] = rest | {"media": chunk}
+					if index:
+						chunk_kwargs.pop("caption", None)
+						chunk_kwargs.pop("parse_mode", None)
+					sents = await message.reply_media_group(**chunk_kwargs)
+					if sent is None:
+						sent = sents[0]
 			case {"video": _}:
 				sent = await message.reply_video(**kwargs)
 	except BadRequest:

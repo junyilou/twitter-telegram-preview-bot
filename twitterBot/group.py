@@ -100,14 +100,21 @@ async def callback_main(message: Message, original: Message,
 		kwargs["reply_to_message_id"] = rply.id
 	elif mode.startswith("_"):
 		kwargs["reply_to_message_id"] = original.id
+	sent: Message | None = None
 	try:
 		sent = await match_send(message, kwargs)
 	except Exception as exp:
 		logging.error(f"[发送推文失败] {tweet.id}: {exp!r}")
-		await message.reply_markdown_v2(disMarkdown(f"*未能发送你的请求*\nTweet ID: {tweet.id}"))
-
-	if message is not original and not mode.startswith("_"):
-		await message.delete()
+		try:
+			await message.reply_markdown_v2(disMarkdown(f"*未能发送你的请求*\nTweet ID: {tweet.id}"))
+		except Exception as reply_exp:
+			logging.error(f"[发送失败提示失败] {tweet.id}: {reply_exp!r}")
+	finally:
+		if message is not original and not mode.startswith("_"):
+			try:
+				await message.delete()
+			except Exception as delete_exp:
+				logging.error(f"[删除等待消息失败] {tweet.id}: {delete_exp!r}")
 	if mode.startswith("_"):
 		new_buttons = []
 		if k := message.reply_markup:

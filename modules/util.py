@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Any, Optional
+from typing import Any
 
 import aiohttp
 
@@ -15,7 +15,7 @@ def time_delta(*,
 	seconds: float = 0,
 	dt1: datetime = datetime.min,
 	dt2: datetime = datetime.min,
-	items: Optional[int] = None,
+	items: int | None = None,
 	empty: str = "") -> str:
 	ans, base = [], 1
 	comp = ((60, "秒"), (60, "分钟"), (24, "小时"), (7, "天"), (0, "周"))
@@ -24,9 +24,8 @@ def time_delta(*,
 		return empty
 	items = items or len(comp)
 	for carry, desc in comp:
-		if c := s // base:
-			if (l := f"{c % carry if carry else c:.0f}") != "0":
-				ans.append(f"{l} {desc}")
+		if (c := s // base) and (l := f"{c % carry if carry else c:.0f}") != "0":
+			ans.append(f"{l} {desc}")
 		base *= carry
 		if s < base:
 			break

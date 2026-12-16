@@ -32,9 +32,9 @@ def time_delta(*,
 			break
 	return " ".join(ans[-1:-1-items:-1])
 
-async def request(url: str, mode: str) -> Any:
+async def request(url: str, mode: str, **kwargs: Any) -> Any:
 	async with aiohttp.ClientSession() as session:
-		async with session.get(url, headers = browser_agent) as resp:
+		async with session.get(url, headers = browser_agent, **kwargs) as resp:
 			if mode == "json":
 				return await resp.json()
 			return await resp.text()

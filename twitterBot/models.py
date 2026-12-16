@@ -8,9 +8,9 @@ from telegram import User as TelegramUser
 from telegram.constants import ParseMode
 from telegram.error import BadRequest
 
+from modules.fxtwitter import Tweet
+from modules.fxtwitter import User as TwitterUser
 from modules.util import disMarkdown, time_delta
-from modules.vxtwitter import Tweet
-from modules.vxtwitter import User as TwitterUser
 
 url_regex = re.compile(r"\b(twitter|x)\.com/(.*?)/status/(\d+)", re.IGNORECASE)
 

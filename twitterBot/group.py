@@ -8,8 +8,8 @@ from telegram.error import BadRequest
 from telegram.ext import (CallbackQueryHandler, CommandHandler,
                           ContextTypes, MessageHandler, filters)
 
+from modules.fxtwitter import Tweet, get_tweet
 from modules.util import disMarkdown
-from modules.vxtwitter import Tweet, get_tweet
 
 from .models import generate_kwargs, match_send, output, preview, url_regex
 

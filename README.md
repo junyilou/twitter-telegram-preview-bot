@@ -16,7 +16,7 @@
 
 ## 搭建使用
 
-已改为使用 [dylanpdx/BetterTwitFix](https://github.com/dylanpdx/BetterTwitFix) 提供的接口进行实现，相较原先的版本几乎无功能性损失，同时提供更高的稳定性，也无需再安装 Twitter 相关的 PyPI 依赖。
+已改为使用 [FxEmbed/FxEmbed](https://github.com/FxEmbed/FxEmbed) 提供的 FxTwitter 接口进行实现，相较原先的版本几乎无功能性损失，同时提供更高的稳定性，也无需再安装 Twitter 相关的 PyPI 依赖。
 
 你需要使用至少 Python 3.12 版本才能运行此代码。
 

@@ -23,9 +23,9 @@ async def inline_query(update: Update, context: ContextTypes.DEFAULT_TYPE) -> No
 		return
 
 	if items[0][0] == "twitter":
-		options = {"生成 vxtwitter.com 的预览链接": ("vxtwitter", TELEGRAM_LOGO)}
+		options = {"生成 fxtwitter.com 的预览链接": ("fxtwitter", TELEGRAM_LOGO)}
 	else:
-		options = {"生成 fixvx.com 的预览链接": ("fixvx", TELEGRAM_LOGO)}
+		options = {"生成 fixupx.com 的预览链接": ("fixupx", TELEGRAM_LOGO)}
 	results = [InlineQueryResultArticle(id = str(uuid4()),
 		title = title, description = (u := generate(items, prefix)),
 		thumbnail_url = thumb,

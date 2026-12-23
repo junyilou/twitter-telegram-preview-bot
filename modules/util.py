@@ -33,7 +33,7 @@ def time_delta(*,
 
 async def request(url: str, mode: str, **kwargs: Any) -> Any:
 	async with aiohttp.ClientSession() as session:
-		async with session.get(url, headers = browser_agent, **kwargs) as resp:
+		async with session.get(url, **kwargs) as resp:
 			if mode == "json":
 				return await resp.json()
 			return await resp.text()

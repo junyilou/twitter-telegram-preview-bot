@@ -3,9 +3,10 @@ import json
 import re
 from datetime import datetime
 from html import unescape
-from typing import Any
+from typing import Any, cast
 
 from modules.util import request
+lazy from modules.vxtwitter import get_tweet as get_vxtwitter_tweet
 
 ACCEPT = ["jpg", "png", "gif", "mp4", "mov", "ts"]
 DTFORMAT = "%a %b %d %H:%M:%S %z %Y"
@@ -151,6 +152,9 @@ async def get_tweet(tweet_id: int | str, retry: int = 3, shout: bool = False, re
 		try:
 			output = await request(url, mode = "json", allow_redirects = False, ssl = False)
 			if (code := output.get("code")) != 200:
+				if code == 404:
+					vxtweet = await get_vxtwitter_tweet(tweet_id, retry = retry, shout = shout, recursive = recursive)
+					return cast(Tweet, vxtweet) if vxtweet is not None else None
 				if 400 <= code < 500 and code != 429:
 					if shout:
 						raise ValueError(output.get("message") or f"fxtwitter error {code}")

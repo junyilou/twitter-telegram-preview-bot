@@ -146,7 +146,7 @@ def generate_kwargs(tweet: Tweet, text: str) -> dict[str, Any]:
 def redirect(t: Tweet) -> Tweet:
 	while not t.entities:
 		try:
-			t = next(i for i in (t.retweet, t.reply, t.quote) if i)
+			t = next(filter(None, (t.retweet, t.reply, t.quote)))
 		except StopIteration:
 			break
 	return t

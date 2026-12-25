@@ -123,7 +123,7 @@ class Tweet:
 		quote = f"quote from: {self.quote.repr(display = False)}" if self.quote and display else ""
 		retweet = f"retweet from: {self.retweet.repr(display = False)}" if self.retweet and display else ""
 		reply = f"reply to: {self.reply.repr(display = False)}" if self.reply and display else ""
-		text = ", ".join(i for i in [main, user, media, quote, retweet, reply] if i)
+		text = ", ".join(filter(None, [main, user, media, quote, retweet, reply]))
 		return f"<Tweet {text}>"
 
 	def __repr__(self) -> str:

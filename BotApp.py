@@ -18,7 +18,10 @@ def set_logger() -> None:
 
 def main() -> None:
 	filterwarnings(action = "ignore", message = r".*CallbackQueryHandler", category = PTBUserWarning)
-	bot = ApplicationBuilder().token(token).build()
+	bot = (ApplicationBuilder().token(token)
+		.read_timeout(30).write_timeout(30).connect_timeout(10).pool_timeout(5)
+		.media_write_timeout(60).get_updates_read_timeout(30).get_updates_write_timeout(30)
+		.get_updates_connect_timeout(10).get_updates_pool_timeout(5).build())
 	bot.add_handlers(load())
 	bot.run_polling()
 

@@ -4,7 +4,7 @@ from typing import cast
 from telegram import (ChatMemberAdministrator, InlineKeyboardButton,
                       InlineKeyboardMarkup, Message, MessageOriginHiddenUser,
                       MessageOriginUser, Update, User)
-from telegram.error import BadRequest
+from telegram.error import BadRequest, NetworkError
 from telegram.ext import (CallbackQueryHandler, CommandHandler,
                           ContextTypes, MessageHandler, filters)
 
@@ -104,11 +104,14 @@ async def callback_main(message: Message, original: Message,
 	try:
 		sent = await match_send(message, kwargs)
 	except Exception as exp:
-		logging.error(f"[发送推文失败] {tweet.id}: {exp!r}")
-		try:
-			await message.reply_markdown_v2(disMarkdown(f"*未能发送你的请求*\nTweet ID: {tweet.id}"))
-		except Exception as reply_exp:
-			logging.error(f"[发送失败提示失败] {tweet.id}: {reply_exp!r}")
+		if isinstance(exp, NetworkError) and not isinstance(exp, BadRequest):
+			logging.warning(f"[发送结果未知] {tweet.id}: {exp!r}")
+		else:
+			logging.error(f"[发送推文失败] {tweet.id}: {exp!r}")
+			try:
+				await message.reply_markdown_v2(disMarkdown(f"*未能发送你的请求*\nTweet ID: {tweet.id}"))
+			except Exception as reply_exp:
+				logging.error(f"[发送失败提示失败] {tweet.id}: {reply_exp!r}")
 	finally:
 		if message is not original and not mode.startswith("_"):
 			try:
